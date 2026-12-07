@@ -26,10 +26,10 @@ interface ThemeLike {
     italic(text: string): string;
 }
 
-type MarkdownTransform = (text: string) => string;
+type MarkdownTransform = (text: string, availableWidth: number) => string;
 
 interface MarkdownTransformFactory {
-    (kind: string, isStreaming: boolean, transformers: unknown[]): MarkdownTransform;
+    (kind: string, isStreaming: () => boolean, transformers: unknown[], messageId?: string, timestamp?: string): MarkdownTransform;
 }
 
 interface AssistantMessageComponentInstance {
@@ -40,6 +40,8 @@ interface AssistantMessageComponentInstance {
     markdownTheme: unknown;
     outputPad: number;
     markdownTransformers: unknown[];
+    messageId?: string;
+    timestamp?: string;
     contentContainer: { clear(): void; addChild(component: unknown): void };
     updateContent(message: AssistantMessageLike, isStreaming?: boolean): void;
 }
@@ -138,7 +140,7 @@ async function installPatch(): Promise<void> {
                 if (content.type === "text" && content.text?.trim()) {
                     this.contentContainer.addChild(
                         new Markdown(content.text.trim(), this.outputPad, 0, this.markdownTheme as never, undefined, {
-                            transform: createMarkdownTransform("assistant", this.isStreaming, this.markdownTransformers),
+                            transform: createMarkdownTransform("assistant", () => this.isStreaming, this.markdownTransformers, this.messageId, this.timestamp),
                         }),
                     );
                     continue;
@@ -178,7 +180,7 @@ async function installPatch(): Promise<void> {
                                 italic: true,
                             },
                             {
-                                transform: createMarkdownTransform("assistant-thinking", this.isStreaming, this.markdownTransformers),
+                                transform: createMarkdownTransform("assistant-thinking", () => this.isStreaming, this.markdownTransformers, this.messageId, this.timestamp),
                             },
                         ),
                     );
